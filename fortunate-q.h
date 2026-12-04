@@ -95,10 +95,11 @@ class fortunate_q: public QObject
   };
 
   fortunate_q
-    (QObject *parent, const cryptographic_hash_algorithm hash_algorithm):
-      QObject(parent)
+    (QObject *parent,
+     const QByteArray &key,
+     const cryptographic_hash_algorithm hash_algorithm):QObject(parent)
   {
-    m_R = initialize_prng(QCryptographicHash::Algorithm(hash_algorithm));
+    m_R = initialize_prng(key, QCryptographicHash::Algorithm(hash_algorithm));
     m_source_indices.resize(POOLS);
     m_tcp_socket_connection_timer.setInterval(500);
   }
@@ -295,21 +296,21 @@ class fortunate_q: public QObject
   }
 
   static generator_state initialize_generator
-    (const QCryptographicHash::Algorithm hash_algorithm)
+    (const QByteArray &key, const QCryptographicHash::Algorithm hash_algorithm)
   {
     /*
     ** What is a zero key?
     */
 
-    return generator_state{QByteArray(32, '0'), hash_algorithm, counter_q()};
+    return generator_state{key, hash_algorithm, counter_q()};
   }
 
   static prng_state initialize_prng
-    (const QCryptographicHash::Algorithm hash_algorithm)
+    (const QByteArray &key, const QCryptographicHash::Algorithm hash_algorithm)
   {
     prng_state R;
 
-    R.m_G = initialize_generator(hash_algorithm);
+    R.m_G = initialize_generator(key, hash_algorithm);
     R.m_P.resize(POOLS);
     R.m_hash_algorithm = hash_algorithm;
     R.m_reseedCnt = 0;
