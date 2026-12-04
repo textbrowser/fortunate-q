@@ -286,6 +286,12 @@ class fortunate_q: public QObject
   {
     error = false;
 
+    if(0 > n || 1048576 < n)
+      {
+	error = true;
+	return QByteArray();
+      }
+
     if(MIN_POOL_SIZE <= R.m_P.value(0).size() ||
        R.m_last_reseed.elapsed() > 100 ||
        R.m_last_reseed.isValid() == false)
@@ -295,11 +301,20 @@ class fortunate_q: public QObject
 	R.m_reseed_cnt += 1;
 
 	for(int i = 0; i < R.m_P.size(); i++)
-	  if((R.m_reseed_cnt % (1LL << i)) == 0)
-	    {
-	      s += QCryptographicHash::hash(R.m_P[i], R.m_hash_algorithm);
-	      R.m_P[i].clear();
-	    }
+	  {
+#ifndef __SIZEOF_INT128__
+	    auto const m = R.m_reseed_cnt % (static_cast<quint64> (1) << i);
+#else
+	    auto const m = R.m_reseed_cnt %
+	      (static_cast<unsigned __int128> (1) << i);
+#endif
+
+	    if(m == 0)
+	      {
+		s += QCryptographicHash::hash(R.m_P[i], R.m_hash_algorithm);
+		R.m_P[i].clear();
+	      }
+	  }
 
 	reseed(s, R.m_G);
 	R.m_last_reseed.start();
@@ -311,7 +326,12 @@ class fortunate_q: public QObject
 	return QByteArray(); // Error!
       }
     else
-      return pseudo_random_data(n, R.m_G);
+      {
+	auto const r = pseudo_random_data(n, R.m_G);
+
+	error = n != r.size() ? true : false;
+	return r;
+      }
   }
 
   static generator_state initialize_generator
