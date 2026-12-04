@@ -37,7 +37,6 @@
 #include <QSslSocket>
 #include <QTimer>
 #include <QtDebug>
-#include <QtMath>
 
 static int MIN_POOL_SIZE = 64;
 static int POOLS = 32;
@@ -226,9 +225,9 @@ class fortunate_q: public QObject
     QVector<QByteArray> m_P;
     generator_state m_G;
 #ifndef __SIZEOF_INT128__
-    quint64 m_reseedCnt;
+    quint64 m_reseed_cnt;
 #else
-    unsigned __int128 m_reseedCnt;
+    unsigned __int128 m_reseed_cnt;
 #endif
   };
 
@@ -263,7 +262,7 @@ class fortunate_q: public QObject
     if(!G.m_counter.is_zero())
       for(int i = 1; i <= k; i++)
 	{
-	  r = r + E(G.m_counter.value(), G.m_key);
+	  r += E(G.m_counter.value(), G.m_key);
 	  G.m_counter.increment();
 	}
 
@@ -291,12 +290,12 @@ class fortunate_q: public QObject
       {
 	QByteArray s;
 
-	R.m_reseedCnt += 1;
+	R.m_reseed_cnt += 1;
 
-	for(int i = 0; i < static_cast<int> (R.m_P.size()); i++)
-	  if(R.m_reseedCnt % static_cast<quint64> (qPow(2.0, i)) == 0)
+	for(int i = 0; i < R.m_P.size(); i++)
+	  if((R.m_reseed_cnt % (1LL << i)) == 0)
 	    {
-	      s = s + QCryptographicHash::hash(R.m_P[i], R.m_hash_algorithm);
+	      s += QCryptographicHash::hash(R.m_P[i], R.m_hash_algorithm);
 	      R.m_P[i].clear();
 	    }
 
@@ -304,7 +303,7 @@ class fortunate_q: public QObject
 	R.m_lastReseed.start();
       }
 
-    if(R.m_reseedCnt == 0)
+    if(R.m_reseed_cnt == 0)
       return QByteArray(); // Error!
     else
       return pseudo_random_data(n, R.m_G);
@@ -328,7 +327,7 @@ class fortunate_q: public QObject
     R.m_G = initialize_generator(key, hash_algorithm);
     R.m_P.resize(POOLS);
     R.m_hash_algorithm = hash_algorithm;
-    R.m_reseedCnt = 0;
+    R.m_reseed_cnt = 0;
     return R;
   }
 
