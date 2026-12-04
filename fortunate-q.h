@@ -39,13 +39,8 @@
 #include <QtDebug>
 #include <QtMath>
 
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 10, 0))
-static qsizetype MIN_POOL_SIZE = 64;
-static qsizetype POOLS = 32;
-#else
 static int MIN_POOL_SIZE = 64;
 static int POOLS = 32;
-#endif
 
 class counter_q
 {
@@ -140,7 +135,7 @@ class fortunate_q: public QObject
       qDebug() << tr("Cannot open '%1'.").arg(file_name);
   }
 
-  void set_maximum_pool_buffer_size(const qsizetype size)
+  void set_maximum_pool_buffer_size(const int size)
   {
     m_maximum_pool_buffer_size = qMax(1, size);
   }
@@ -248,8 +243,8 @@ class fortunate_q: public QObject
   bool m_tcp_socket_tls = false;
   char m_send_byte[1] = {0};
   int m_loops = 5;
+  int m_maximum_pool_buffer_size = 1000;
   prng_state m_R; // The magic pseudo-random number generator.
-  qsizetype m_maximum_pool_buffer_size = 1000;
   quint16 m_tcp_port = 0;
 
   static QByteArray E(const QByteArray &C, const QByteArray &K)
@@ -388,11 +383,7 @@ class fortunate_q: public QObject
   void slot_send_byte(void)
   {
     if(m_tcp_socket.state() == QAbstractSocket::ConnectedState)
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 10, 0))
-      m_tcp_socket.write(m_send_byte, static_cast<qsizetype> (1));
-#else
-      m_tcp_socket.write(m_send_byte, static_cast<int> (1));
-#endif
+      m_tcp_socket.write(m_send_byte, 1);
   }
 
   void slot_tcp_socket_connected(void)
