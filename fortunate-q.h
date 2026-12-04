@@ -221,7 +221,7 @@ class fortunate_q: public QObject
   struct prng_state
   {
     QCryptographicHash::Algorithm m_hash_algorithm;
-    QElapsedTimer m_lastReseed;
+    QElapsedTimer m_last_reseed;
     QVector<QByteArray> m_P;
     generator_state m_G;
 #ifndef __SIZEOF_INT128__
@@ -285,8 +285,8 @@ class fortunate_q: public QObject
   static QByteArray random_data(const int n, prng_state &R)
   {
     if(MIN_POOL_SIZE <= R.m_P.value(0).size() ||
-       R.m_lastReseed.elapsed() > 100 ||
-       R.m_lastReseed.isValid() == false)
+       R.m_last_reseed.elapsed() > 100 ||
+       R.m_last_reseed.isValid() == false)
       {
 	QByteArray s;
 
@@ -300,7 +300,7 @@ class fortunate_q: public QObject
 	    }
 
 	reseed(s, R.m_G);
-	R.m_lastReseed.start();
+	R.m_last_reseed.start();
       }
 
     if(R.m_reseed_cnt == 0)
