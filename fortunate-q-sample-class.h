@@ -41,9 +41,9 @@ class fortunate_q_sample_class: public QObject
       (this,
        QByteArray(32, '0'),
        fortunate_q::cryptographic_hash_algorithm::Sha3_256);
-    m_f->set_file_peer("/dev/urandom");
+    m_f->set_file_peer("/dev/urandom", 10);
     m_f->set_send_byte(0, 5);
-    m_f->set_tcp_peer("192.168.178.85", false, 5000);
+    m_f->set_tcp_peer("192.168.178.85", false, false, 5000);
     connect(m_f,
 	    SIGNAL(pool_filled(const int, const int)),
 	    this,

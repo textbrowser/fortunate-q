@@ -118,13 +118,14 @@ class fortunate_q: public QObject
     return random_data(n, m_R);
   }
 
-  void set_file_peer(const QString &file_name)
+  void set_file_peer(const QString &file_name, const int read_interval)
   {
     if(file_name.trimmed().isEmpty())
       return;
 
     m_file.close();
     m_file.setFileName(file_name);
+    m_file_timer.stop();
 
     if(m_file.open(QIODevice::ReadOnly | QIODevice::Unbuffered))
       {
@@ -132,7 +133,7 @@ class fortunate_q: public QObject
 		&QTimer::timeout,
 		this,
 		&fortunate_q::slot_file_ready_read);
-	m_file_timer.start(10);
+	m_file_timer.start(qMax(1, read_interval));
       }
     else
       qDebug() << tr("Cannot open '%1'.").arg(file_name);
@@ -156,11 +157,16 @@ class fortunate_q: public QObject
     m_send_byte[0] = byte;
   }
 
-  void set_tcp_peer(const QString &address, const bool tls, const quint16 port)
+  void set_tcp_peer
+    (const QString &address,
+     const bool ignore_tcp_socket_tls_errors,
+     const bool tls,
+     const quint16 port)
   {
     if(address.trimmed().isEmpty())
       return;
 
+    m_ignore_tcp_socket_tls_errors = ignore_tcp_socket_tls_errors;
     m_tcp_address = address.trimmed();
     m_tcp_port = port;
     m_tcp_socket_tls = tls;
@@ -227,6 +233,7 @@ class fortunate_q: public QObject
   QTimer m_periodic_write_timer;
   QTimer m_tcp_socket_connection_timer;
   QVector<int> m_source_indices;
+  bool m_ignore_tcp_socket_tls_errors;
   bool m_tcp_socket_tls;
   char m_send_byte[1];
   prng_state m_R; // The magic pseudo-random number generator.
@@ -326,23 +333,32 @@ class fortunate_q: public QObject
   void process_device(QIODevice *device, const int i, const int s)
   {
     if(device && device->isOpen())
-      do
-	{
-	  auto const e(device->read(32));
+      {
+	int loops = 5;
 
-	  if(!e.isEmpty() && i < m_R.m_P.size())
-	    {
-	      m_R.m_P[i] = m_R.m_P[i] +
-		QByteArray::number(s) +
-		QByteArray::number(e.size()) +
-		e;
-	      emit pool_filled(i, s);
-	    }
+	do
+	  {
+	    auto const e(device->read(32));
 
-	  if(qobject_cast<QFile *> (device))
-	    break;
-	}
-      while(device->bytesAvailable() > 0);
+	    if(e.isEmpty())
+	      break;
+
+	    if(i < m_R.m_P.size())
+	      {
+		m_R.m_P[i] = m_R.m_P[i] +
+		  QByteArray::number(s) +
+		  QByteArray::number(e.size()) +
+		  e;
+		emit pool_filled(i, s);
+	      }
+
+	    if(qobject_cast<QFile *> (device))
+	      break;
+
+	    loops -=1;
+	  }
+	while(device->bytesAvailable() > 0 && loops > 0);
+      }
   }
 
  private slots:
@@ -378,7 +394,8 @@ class fortunate_q: public QObject
 	else
 	  m_tcp_socket.connectToHost(m_tcp_address, m_tcp_port);
 
-	m_tcp_socket.ignoreSslErrors();
+	m_ignore_tcp_socket_tls_errors ?
+	  m_tcp_socket.ignoreSslErrors() : (void) 0;
 	m_tcp_socket_connection_timer.start();
       }
   }
@@ -394,7 +411,8 @@ class fortunate_q: public QObject
   void slot_tcp_socket_ssl_erros(const QList<QSslError> &errors)
   {
     Q_UNUSED(errors);
-    m_tcp_socket.ignoreSslErrors();
+    m_ignore_tcp_socket_tls_errors ?
+      m_tcp_socket.ignoreSslErrors() : (void) 0;
   }
 
  signals:
