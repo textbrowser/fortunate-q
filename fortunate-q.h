@@ -132,7 +132,8 @@ class fortunate_q: public QObject
 	connect(&m_file_timer,
 		&QTimer::timeout,
 		this,
-		&fortunate_q::slot_file_ready_read);
+		&fortunate_q::slot_file_ready_read,
+		Qt::UniqueConnection);
 	m_file_timer.start(qMax(1, read_interval));
       }
     else
