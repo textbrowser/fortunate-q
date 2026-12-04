@@ -107,9 +107,9 @@ class fortunate_q: public QObject
     m_tcp_socket_connection_timer.stop();
   }
 
-  QByteArray random_data(const int n)
+  QByteArray random_data(bool &error, const int n)
   {
-    return random_data(n, m_R);
+    return random_data(error, n, m_R);
   }
 
   void set_file_peer(const QString &file_name, const int read_interval)
@@ -282,8 +282,10 @@ class fortunate_q: public QObject
     return r;
   }
 
-  static QByteArray random_data(const int n, prng_state &R)
+  static QByteArray random_data(bool &error, const int n, prng_state &R)
   {
+    error = false;
+
     if(MIN_POOL_SIZE <= R.m_P.value(0).size() ||
        R.m_last_reseed.elapsed() > 100 ||
        R.m_last_reseed.isValid() == false)
@@ -304,7 +306,10 @@ class fortunate_q: public QObject
       }
 
     if(R.m_reseed_cnt == 0)
-      return QByteArray(); // Error!
+      {
+	error = true;
+	return QByteArray(); // Error!
+      }
     else
       return pseudo_random_data(n, R.m_G);
   }
