@@ -353,12 +353,13 @@ class fortunate_q: public QObject
 
 	    if(i < m_R.m_P.size())
 	      {
-		if(m_R.m_P[i].length() >= m_maximum_pool_buffer_size)
-		  m_R.m_P[i].clear();
+		auto const data(QByteArray::number(s) +
+				QByteArray::number(e.size()) +
+				e);
+		auto const size = qMax
+		  (0, -m_R.m_P[i].size() + m_maximum_pool_buffer_size);
 
-		m_R.m_P[i] += QByteArray::number(s) +
-		  QByteArray::number(e.size()) +
-		  e;
+		m_R.m_P[i] += data.left(size);
 		emit pool_filled(i, s);
 	      }
 
