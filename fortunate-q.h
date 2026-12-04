@@ -72,8 +72,8 @@ class counter_q
   }
 
  private:
-  quint64 m_l;
-  quint64 m_r;
+  quint64 m_l = 0;
+  quint64 m_r = 0;
 };
 
 class fortunate_q: public QObject
