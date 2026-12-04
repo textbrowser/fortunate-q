@@ -234,11 +234,11 @@ class fortunate_q: public QObject
   QTimer m_periodic_write_timer;
   QTimer m_tcp_socket_connection_timer;
   QVector<int> m_source_indices;
-  bool m_ignore_tcp_socket_tls_errors;
-  bool m_tcp_socket_tls;
-  char m_send_byte[1];
+  bool m_ignore_tcp_socket_tls_errors = false;
+  bool m_tcp_socket_tls = false;
+  char m_send_byte[1] = {0};
   prng_state m_R; // The magic pseudo-random number generator.
-  quint16 m_tcp_port;
+  quint16 m_tcp_port = 0;
 
   static QByteArray E(const QByteArray &C, const QByteArray &K)
   {

@@ -15,4 +15,4 @@ Completed Items
 
 Remaining Items
 
-- None!
+- Prevent overflow of m_R.m_P[i] in process_device().
