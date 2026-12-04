@@ -140,6 +140,16 @@ class fortunate_q: public QObject
       qDebug() << tr("Cannot open '%1'.").arg(file_name);
   }
 
+  void set_maximum_pool_buffer_size(const qsizetype size)
+  {
+    m_maximum_pool_buffer_size = qMax(1, size);
+  }
+
+  void set_maximum_read_device_loops(const int loops)
+  {
+    m_loops = qMax(1, loops);
+  }
+
   void set_send_byte(const char byte, const int interval)
   {
     /*
@@ -237,7 +247,9 @@ class fortunate_q: public QObject
   bool m_ignore_tcp_socket_tls_errors = false;
   bool m_tcp_socket_tls = false;
   char m_send_byte[1] = {0};
+  int m_loops = 5;
   prng_state m_R; // The magic pseudo-random number generator.
+  qsizetype m_maximum_pool_buffer_size = 1000;
   quint16 m_tcp_port = 0;
 
   static QByteArray E(const QByteArray &C, const QByteArray &K)
@@ -335,7 +347,7 @@ class fortunate_q: public QObject
   {
     if(device && device->isOpen())
       {
-	int loops = 5;
+	auto loops = m_loops;
 
 	do
 	  {
@@ -346,8 +358,10 @@ class fortunate_q: public QObject
 
 	    if(i < m_R.m_P.size())
 	      {
-		m_R.m_P[i] = m_R.m_P[i] +
-		  QByteArray::number(s) +
+		if(m_R.m_P[i].length() >= m_maximum_pool_buffer_size)
+		  m_R.m_P[i].clear();
+
+		m_R.m_P[i] += QByteArray::number(s) +
 		  QByteArray::number(e.size()) +
 		  e;
 		emit pool_filled(i, s);

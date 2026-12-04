@@ -62,7 +62,7 @@ class fortunate_q_sample_class: public QObject
   {
     Q_UNUSED(index);
     Q_UNUSED(source);
-    qDebug() << m_f->random_data(15).toHex();
+    qDebug() << m_f->random_data(25).toHex();
   }
 };
 
