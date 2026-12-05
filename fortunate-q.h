@@ -235,7 +235,7 @@ class fortunate_q: public QObject
     QElapsedTimer m_last_reseed;
     QVector<QByteArray> m_P;
     generator_state m_G;
-#ifndef __SIZEOF_INT128__
+#if !defined(FORTUNATE_Q_INT128) || !defined(__SIZEOF_INT128__)
     quint64 m_reseed_cnt;
 #else
     unsigned __int128 m_reseed_cnt;
@@ -313,7 +313,7 @@ class fortunate_q: public QObject
 
 	for(int i = 0; i < R.m_P.size(); i++)
 	  {
-#ifndef __SIZEOF_INT128__
+#if !defined(FORTUNATE_Q_INT128) || !defined(__SIZEOF_INT128__)
 	    auto const m = R.m_reseed_cnt % (static_cast<quint64> (1) << i);
 #else
 	    auto const m = R.m_reseed_cnt %
