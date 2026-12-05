@@ -114,8 +114,12 @@ class fortunate_q: public QObject
 
   void set_file_peer(const QString &file_name, const int read_interval)
   {
-    if(file_name.trimmed().isEmpty())
-      return;
+    if(file_name.trimmed().isEmpty() || read_interval < 1)
+      {
+	m_file.close();
+	m_file_timer.stop();
+	return;
+      }
 
     m_file.close();
     m_file.setFileName(file_name);
@@ -128,7 +132,7 @@ class fortunate_q: public QObject
 		this,
 		&fortunate_q::slot_file_ready_read,
 		Qt::UniqueConnection);
-	m_file_timer.start(qMax(1, read_interval));
+	m_file_timer.start(read_interval);
       }
     else
       qDebug() << tr("Cannot open '%1'.").arg(file_name);
@@ -150,8 +154,11 @@ class fortunate_q: public QObject
     ** Some devices require periodic data.
     */
 
-    if(interval <= 0)
-      return;
+    if(interval < 1)
+      {
+	m_periodic_write_timer.stop();
+	return;
+      }
 
     connect(&m_periodic_write_timer,
 	    &QTimer::timeout,
@@ -169,7 +176,11 @@ class fortunate_q: public QObject
      const quint16 port)
   {
     if(address.trimmed().isEmpty())
-      return;
+      {
+	m_tcp_socket.abort();
+	m_tcp_socket_connection_timer.stop();
+	return;
+      }
 
     m_ignore_tcp_socket_tls_errors = ignore_tcp_socket_tls_errors;
     m_tcp_address = address.trimmed();
